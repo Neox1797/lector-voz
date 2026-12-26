@@ -6,12 +6,22 @@ import os
 import urllib.request
 import wave
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import edge_tts
-from piper_tts import PiperVoice, SynthesisConfig
 
-VOICES_DIR = Path(__file__).parent / "voices"
+try:
+    from piper_tts import PiperVoice, SynthesisConfig
+except ImportError:  # pragma: no cover - opcional en entornos ligeros (ej. serverless)
+    PiperVoice = None  # type: ignore[assignment]
+    SynthesisConfig = None  # type: ignore[assignment]
+
+# En Vercel el sistema de archivos del proyecto es de solo lectura; solo /tmp es escribible
+VOICES_DIR = (
+    Path("/tmp/lector-voz-voices")
+    if os.environ.get("VERCEL")
+    else Path(__file__).parent / "voices"
+)
 VOICES_DIR.mkdir(parents=True, exist_ok=True)
 
 HF_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
@@ -154,7 +164,7 @@ PIPER_VOICE_CATALOG: List[dict] = [
 
 VOICE_CATALOG: List[dict] = EDGE_VOICE_CATALOG + PIPER_VOICE_CATALOG
 _VOICE_MAP: Dict[str, dict] = {v["id"]: v for v in VOICE_CATALOG}
-_LOADED_PIPER_VOICES: Dict[str, PiperVoice] = {}
+_LOADED_PIPER_VOICES: Dict[str, Any] = {}
 
 
 def _voice_files(voice_id: str) -> tuple[Path, Path]:
@@ -211,7 +221,11 @@ def download_voice(voice_id: str) -> dict:
     return {"id": voice_id, "downloaded": True, "status": "downloaded"}
 
 
-def _get_piper_voice(voice_id: str) -> PiperVoice:
+def _get_piper_voice(voice_id: str) -> Any:
+    if PiperVoice is None or SynthesisConfig is None:
+        raise RuntimeError(
+            "Piper TTS no está disponible en este entorno. Selecciona una voz online (Edge TTS)."
+        )
     if not is_voice_downloaded(voice_id):
         raise FileNotFoundError(
             f"La voz '{voice_id}' no está descargada. Descárgala primero desde el gestor de voces."
