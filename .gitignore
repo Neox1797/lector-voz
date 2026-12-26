@@ -1,0 +1,16 @@
+# Entorno virtual y caché de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Modelos de voz descargados (pesados; se descargan bajo demanda)
+voices/*.onnx
+voices/*.onnx.json
+
+# Archivos del sistema y editores
+.DS_Store
+.vscode/
+.idea/
+*.log

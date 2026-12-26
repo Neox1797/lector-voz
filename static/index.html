@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LectorVoz · Lector PDF y TXT</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHomeBtn" title="Volver al inicio">
+      <div class="brand-logo">🎧</div>
+      <div>
+        <h1>LectorVoz</h1>
+        <p class="subtitle">Lector inteligente de PDF, TXT y texto</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="homeBtn" class="btn btn-ghost hidden">
+        ← Inicio
+      </button>
+
+      <label class="btn btn-ghost file-btn" title="Subir archivo PDF o TXT">
+        📂 Archivo
+        <input type="file" id="fileInput" accept=".pdf,.txt" hidden />
+      </label>
+
+      <button id="openPasteBtn" class="btn btn-ghost" title="Pegar texto">
+        📋 Pegar texto
+      </button>
+
+      <div class="divider-v"></div>
+
+      <select id="voiceSelect" class="voice-select" title="Voz activa"></select>
+
+      <button id="openVoicesBtn" class="btn btn-secondary" title="Gestionar voces">
+        🎙️ Voces
+      </button>
+
+      <button id="openExportBtn" class="btn btn-primary" disabled title="Descargar audio">
+        💾 Exportar
+      </button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Pantalla inicial -->
+    <section id="dropzone" class="home-hero">
+      <div class="hero-header">
+        <span class="hero-pill">✨ Lectura en vivo · Español e Inglés</span>
+        <h2>Escucha tus documentos como un audiolibro</h2>
+        <p>
+          Sube un PDF o TXT largo, o pega cualquier artículo. La app limpia encabezados e índices y resalta cada oración mientras la lees.
+        </p>
+      </div>
+
+      <div class="home-card">
+        <div class="home-tabs">
+          <button id="tabFileBtn" class="home-tab active">📄 Subir PDF o TXT</button>
+          <button id="tabPasteBtn" class="home-tab">📋 Pegar texto</button>
+        </div>
+
+        <!-- Panel Archivo -->
+        <div id="panelFile" class="tab-panel">
+          <div class="drop-area" id="dropArea">
+            <div class="dropzone-icon">☁️</div>
+            <h3>Arrastra tu archivo aquí</h3>
+            <p>Compatible con libros, tesis, artículos `.pdf` y `.txt`</p>
+            <label class="btn btn-primary btn-lg">
+              Seleccionar archivo
+              <input type="file" id="dropFileInput" accept=".pdf,.txt" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- Panel Pegar Texto -->
+        <div id="panelPaste" class="tab-panel hidden">
+          <input
+            type="text"
+            id="inlineTitleInput"
+            class="text-input"
+            placeholder="Título opcional (ej. Capítulo 1, Artículo...)"
+          />
+          <textarea
+            id="inlinePasteInput"
+            class="paste-textarea"
+            rows="7"
+            placeholder="Pega aquí cualquier texto largo que quieras escuchar..."
+          ></textarea>
+          <div class="paste-footer">
+            <span id="inlineCharCount" class="hint-text">0 caracteres</span>
+            <button id="inlinePasteBtn" class="btn btn-primary">
+              ▶ Cargar y escuchar
+            </button>
+          </div>
+        </div>
+
+        <div id="uploadStatus" class="status-text"></div>
+      </div>
+    </section>
+
+    <!-- Vista del documento -->
+    <section id="readerSection" class="reader-section hidden">
+      <div class="doc-toolbar">
+        <div class="doc-title-block">
+          <h2 id="docTitle">Documento</h2>
+          <p id="docMeta" class="doc-meta"></p>
+        </div>
+
+        <div class="reader-tools">
+          <div class="tool-group" title="Tamaño de letra">
+            <button id="fontDecBtn" class="tool-btn">A-</button>
+            <button id="fontIncBtn" class="tool-btn">A+</button>
+          </div>
+
+          <div class="tool-group" title="Tema de lectura">
+            <button class="tool-btn theme-btn active" data-theme="dark" title="Oscuro">🌙</button>
+            <button class="tool-btn theme-btn" data-theme="sepia" title="Sepia">📜</button>
+            <button class="tool-btn theme-btn" data-theme="light" title="Claro">☀️</button>
+          </div>
+
+          <div class="jump-controls">
+            <label for="jumpPageInput">Pág.</label>
+            <input type="number" id="jumpPageInput" min="1" value="1" />
+            <button id="jumpPageBtn" class="btn btn-small">Ir</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="chunksContainer" class="chunks-container"></div>
+    </section>
+  </main>
+
+  <!-- Reproductor fijo inferior -->
+  <footer id="playerBar" class="player-bar hidden">
+    <div class="player-inner">
+      <div class="player-progress-wrap">
+        <input type="range" id="progressSlider" min="0" max="100" value="0" />
+      </div>
+
+      <div class="player-controls-row">
+        <div class="player-info">
+          <span id="playerStatusBadge" class="badge">
+            <span class="eq-bars hidden" id="eqBars"><i></i><i></i><i></i></span>
+            <span id="playerStatusText">Listo</span>
+          </span>
+          <span id="playerLocation" class="player-loc">1 / 1 · Pág. 1</span>
+        </div>
+
+        <div class="player-buttons">
+          <button id="prevBtn" class="icon-btn" title="Anterior (←)">⏮</button>
+          <button id="playPauseBtn" class="play-btn" title="Reproducir / Pausar (Espacio)">▶</button>
+          <button id="nextBtn" class="icon-btn" title="Siguiente (→)">⏭</button>
+        </div>
+
+        <div class="player-speed">
+          <span id="playerPct" class="player-pct">0%</span>
+          <select id="speedSelect" title="Velocidad de lectura">
+            <option value="0.75">0.75x</option>
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Gestor de Voces -->
+  <div id="voicesModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🎙️ Voces disponibles</h3>
+        <button id="closeVoicesBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="modal-desc">
+        Las voces <strong>Naturales (Online)</strong> funcionan al instante con internet. Las voces <strong>Offline (Piper)</strong> se descargan una sola vez a tu Mac.
+      </p>
+      <div id="voicesList" class="voices-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Exportar Audio -->
+  <div id="exportModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💾 Descargar audio</h3>
+        <button id="closeExportBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="modal-desc">
+        Genera un archivo de audio continuo (`.mp3` con voces online o `.wav` con voces offline).
+      </p>
+      <div class="export-form">
+        <div class="form-row">
+          <label for="exportStart">Desde fragmento #</label>
+          <input type="number" id="exportStart" min="1" value="1" />
+        </div>
+        <div class="form-row">
+          <label for="exportEnd">Hasta fragmento #</label>
+          <input type="number" id="exportEnd" min="1" value="25" />
+        </div>
+        <p id="exportHint" class="hint-text"></p>
+        <button id="confirmExportBtn" class="btn btn-primary">Generar y descargar</button>
+        <div id="exportStatus" class="status-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pegar Texto -->
+  <div id="pasteModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📋 Pegar texto para leer</h3>
+        <button id="closePasteBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="modal-desc">
+        Pega cualquier texto largo y reprodúcelo con la voz seleccionada.
+      </p>
+      <div class="export-form">
+        <input type="text" id="pasteTitleInput" class="text-input" placeholder="Título opcional (ej. Artículo)" />
+        <textarea
+          id="modalPasteInput"
+          class="paste-textarea"
+          rows="9"
+          placeholder="Pega aquí tu texto..."
+        ></textarea>
+        <button id="confirmPasteBtn" class="btn btn-primary">Cargar y leer</button>
+        <div id="pasteStatus" class="status-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
